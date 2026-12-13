@@ -1,14 +1,16 @@
-<p align="center"><img src="docs/images/icon.png" width="128" alt=""></p>
+<p align="center"><img src="app/assets/AppIcon.png" width="128" alt=""></p>
 
 # OpenAGController
 
-A native macOS app for the Yamaha AG06MK2 mixer's built-in DSP (EQ, compressor, high-pass, reverb, amp simulator),
-and the specification it was built from.
+A native macOS app, and an Android app, for the Yamaha AG06MK2 mixer's built-in DSP (EQ, compressor, high-pass,
+reverb, amp simulator), and the specification they were built from.
 
 Yamaha's own AG Controller for macOS is an Intel-only application, so it stops working when Rosetta 2 goes away.
 This project documents how that application talks to the mixer and rebuilds it for Apple silicon.
 
 ![OpenAGController window](docs/images/screenshot.jpg)
+
+<p align="center"><img src="docs/images/android.jpg" width="300" alt="OpenAGController on an Android phone, connected to an AG06MK2"><br><sub>The Android version on a Pixel 9 Pro, connected to an AG06MK2</sub></p>
 
 > Independent project, not affiliated with Yamaha. Tested with **one AG06MK2 on firmware V1.00**. See
 > [NOTICE.md](NOTICE.md) and [what has been verified](docs/VERIFICATION.md) before you point it at your mixer.
