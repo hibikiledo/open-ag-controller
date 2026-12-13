@@ -8,7 +8,7 @@ reverb, amp simulator), and the specification they were built from.
 Yamaha's own AG Controller for macOS is an Intel-only application, so it stops working when Rosetta 2 goes away.
 This project documents how that application talks to the mixer and rebuilds it for Apple silicon.
 
-![OpenAGController window](docs/images/screenshot.jpg)
+<p align="center"><img src="docs/images/screenshot.jpg" width="760" alt="OpenAGController on a Mac, showing every control for both channels and the reverb"></p>
 
 <p align="center"><img src="docs/images/android.jpg" width="300" alt="OpenAGController on an Android phone, connected to an AG06MK2"><br><sub>The Android version on a Pixel 9 Pro, connected to an AG06MK2</sub></p>
 
