@@ -37,6 +37,8 @@ xattr -dr com.apple.quarantine /Applications/OpenAGController.app
 open it; Android asks you to allow installs from your browser the first time. Connect the phone to the mixer with a
 USB-C cable or an OTG adapter. See [android/README.md](android/README.md) for what has been tested.
 
+**iPhone and iPad:** there is no version here, because Yamaha's own AG Controller app on the App Store still works.
+
 ## Build from source
 
 You need a Mac on macOS 13 or later with the Xcode Command Line Tools (`xcode-select --install`). Xcode is not needed.
