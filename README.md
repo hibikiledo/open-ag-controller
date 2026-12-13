@@ -19,7 +19,7 @@ This project documents how that application talks to the mixer and rebuilds it f
 |---|---|
 | [`spec/`](spec/README.md) | The specification: wire protocol, session and sync, the 82 parameters, scene files, and the DSP coefficient maths, with Python reference code and test vectors recorded from the original application |
 | [`app/`](app/README.md) | OpenAGController: a Swift / SwiftUI app and a core library ported from the reference code |
-| [`android/`](android/README.md) | Work in progress towards an Android version: the core library ported to Kotlin and checked against the same vectors |
+| [`android/`](android/README.md) | An Android version, not yet tried on hardware: the core library ported to Kotlin and checked against the same vectors, and a Compose app |
 | [`docs/`](docs/) | How to build, how it is put together, how it was verified, how the reverse engineering was done |
 
 ## Download

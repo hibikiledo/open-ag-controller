@@ -13,4 +13,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "OpenAGController-Android"
-include(":core", ":agcheck")
+include(":core", ":agcheck", ":app")

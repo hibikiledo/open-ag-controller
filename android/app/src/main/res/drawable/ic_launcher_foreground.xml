@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Three faders (blue, green, amber), as in the macOS icon. 108dp canvas, art inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FF3A404A" android:pathData="M37,30h4v48h-4z M52,30h4v48h-4z M67,30h4v48h-4z" />
+    <path android:fillColor="#FF4C9AFF" android:pathData="M37,54h4v24h-4z" />
+    <path android:fillColor="#FF3DDC84" android:pathData="M52,42h4v36h-4z" />
+    <path android:fillColor="#FFFFB020" android:pathData="M67,62h4v16h-4z" />
+    <path android:fillColor="#FFF2F4F7" android:pathData="M32,50h14a2,2 0 0 1 2,2v4a2,2 0 0 1 -2,2h-14a2,2 0 0 1 -2,-2v-4a2,2 0 0 1 2,-2z" />
+    <path android:fillColor="#FFF2F4F7" android:pathData="M47,38h14a2,2 0 0 1 2,2v4a2,2 0 0 1 -2,2h-14a2,2 0 0 1 -2,-2v-4a2,2 0 0 1 2,-2z" />
+    <path android:fillColor="#FFF2F4F7" android:pathData="M62,58h14a2,2 0 0 1 2,2v4a2,2 0 0 1 -2,2h-14a2,2 0 0 1 -2,-2v-4a2,2 0 0 1 2,-2z" />
+</vector>

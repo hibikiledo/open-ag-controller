@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.OpenAGController" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF111316</item>
+        <item name="android:statusBarColor">#FF111316</item>
+        <item name="android:navigationBarColor">#FF111316</item>
+    </style>
+</resources>
