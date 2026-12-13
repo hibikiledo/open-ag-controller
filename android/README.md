@@ -1,8 +1,8 @@
-# OpenAGController for Android (untested on hardware)
+# OpenAGController for Android
 
 An Android version of OpenAGController: the same controls as the Mac app, on a phone or tablet connected to the
-mixer over USB. It runs in the emulator, but **it has not yet been tried with a real phone and mixer**, so treat it
-as a preview.
+mixer over USB. It has been tried on one phone and mixer so far (see [Tested on hardware](#tested-on-hardware)),
+so treat it as a preview.
 
 | Module | Contents |
 |---|---|
@@ -25,7 +25,7 @@ debug key, since the repository has no release keystore.
 
 Connect the phone to the mixer's USB port with an OTG adapter or a USB-C cable. The app needs no permission: the
 mixer is a standard USB MIDI device, which Android's MIDI service opens directly. If the app says "No mixer found",
-it lists the MIDI devices it did see; please report that line, since mixer names on Android are a guess (see below).
+it lists the MIDI devices it did see; please report that line if your mixer is not found.
 
 On a phone the three sections are tabs; on a tablet or a phone in landscape they sit side by side. The scene is
 saved in the app's private storage and restored at the next launch.
@@ -78,16 +78,28 @@ and does.
 ## What is different from the Mac app
 
 - **Finding the mixer.** macOS names the port "Yamaha AG06MK2". Android reports manufacturer, product and name
-  separately, and what an AG mixer reports there has not been seen yet. The app looks for the model (`AG06MK2`,
-  `AG03MK2`, `AG01`, then `AG06` / `AG03`) as a whole word in any of them.
+  separately; an AG06MK2 reports manufacturer "Yamaha Corporation" and product "Yamaha AG06MK2". The app looks for
+  the model (`AG06MK2`, `AG03MK2`, `AG01`, then `AG06` / `AG03`) as a whole word in any of them. The other models'
+  names have not been seen yet.
 - **No import from Yamaha's app**, which does not exist on Android. The first launch starts from the factory scene.
 - **Start-up.** The core builds its lookup tables (about a second) on a background thread; the app shows
   "Loading…" meanwhile.
 
+## Tested on hardware
+
+On 2026-12-13 with a Pixel 9 Pro (Android 17) and an AG06MK2 (firmware V1.00), connected by a USB-C cable:
+
+- Android listed the mixer as a MIDI device as soon as it was plugged in, and the app found it with no permission
+  prompt.
+- The app read the model and firmware, noticed that the mixer's scene differed from its own, asked, and wrote its
+  scene to the mixer.
+- Turning CH 1's high-pass filter on and off was acknowledged by the mixer each time, and the app stayed connected.
+- **The phone powered the mixer on its own**, with nothing plugged into the mixer's power input.
+
 ## Still to do
 
-1. Try it with a real phone on the mixer: check that the mixer is found, that the start-up messages match the Mac
-   app's, and that edits are acknowledged. The Android MIDI service may split or merge SysEx messages differently
-   from CoreMIDI; the engine reassembles frames itself, so it should not matter, but it is untested.
-2. Power: an AG06MK2 powered only from a phone's USB port may not start. Use the mixer's own power input or a powered
-   hub if it does not.
+1. Try the AG03MK2 and AG01, whose names on Android have not been seen.
+2. Check the effect of edits by ear, and the rest of the controls (EQ, compressor, reverb, amp simulator), on the
+   mixer. The core's messages for them match the vectors, but only the high-pass filter was tried on hardware.
+3. Some phones supply less power from their USB port than a Pixel 9 Pro. If the mixer does not start, use its own
+   power input or a powered hub.
