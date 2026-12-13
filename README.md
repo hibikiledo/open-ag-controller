@@ -26,7 +26,7 @@ This project documents how that application talks to the mixer and rebuilds it f
 You need a Mac on macOS 13 or later with the Xcode Command Line Tools (`xcode-select --install`). Xcode is not needed.
 
 ```bash
-git clone https://github.com/<you>/open-ag-controller.git
+git clone https://github.com/hibikiledo/open-ag-controller.git
 cd open-ag-controller/app
 tools/make_app.sh
 open dist/OpenAGController.app
