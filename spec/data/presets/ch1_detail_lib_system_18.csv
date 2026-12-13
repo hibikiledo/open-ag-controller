@@ -1,0 +1,2 @@
+;Name,HPF1.On,HPF1.Frequency,Comp1.On,Comp1.Threshold,Comp1.Ratio,Comp1.Gain,Comp1.Attack,Comp1.Release,EQ1.On,EQ1.Low.Type,EQ1.Low.Freq,EQ1.Low.Gain,EQ1.Low.Q,EQ1.MidLow.Type,EQ1.MidLow.Freq,EQ1.MidLow.Gain,EQ1.MidLow.Q,EQ1.MidHigh.Type,EQ1.MidHigh.Freq,EQ1.MidHigh.Gain,EQ1.MidHigh.Q,EQ1.High.Type,EQ1.High.Freq,EQ1.High.Gain,EQ1.High.Q,Category,ModelBitmap
+Acoustic/Instruments/Dynamic,1,50,1,-9,2.5,1,17,219,1,1,75,-1.5,0.7,0,1000,0,4.5,0,4000,1,1.8,2,12500,3,0.7,1,30

@@ -1,0 +1,2 @@
+;Name,FXSend1,Pan1,HPF1.On,HPF1.Frequency,Comp1.On,Comp1.Threshold,Comp1.Ratio,Comp1.Gain,Comp1.Attack,Comp1.Release,EQ1.On,EQ1.Low.Type,EQ1.Low.Freq,EQ1.Low.Gain,EQ1.Low.Q,EQ1.MidLow.Type,EQ1.MidLow.Freq,EQ1.MidLow.Gain,EQ1.MidLow.Q,EQ1.MidHigh.Type,EQ1.MidHigh.Freq,EQ1.MidHigh.Gain,EQ1.MidHigh.Q,EQ1.High.Type,EQ1.High.Freq,EQ1.High.Gain,EQ1.High.Q,Category,ModelBitmap
+Voice High/Speech/Headset,0,0,1,85,1,-18,3.5,5,30,109,1,0,100,-2,8,0,400,-4,2.5,0,670,-4,0.8,0,3750,2.1,0.8,3,30

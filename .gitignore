@@ -1,0 +1,11 @@
+# Build output
+.build/
+dist/
+*.xcodeproj
+DerivedData/
+# Generated test vectors and Python caches
+__pycache__/
+*.pyc
+harness_out/
+# macOS
+.DS_Store

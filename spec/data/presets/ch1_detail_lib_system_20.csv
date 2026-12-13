@@ -1,0 +1,2 @@
+;Name,FXSend1,Pan1,HPF1.On,HPF1.Frequency,Comp1.On,Comp1.Threshold,Comp1.Ratio,Comp1.Gain,Comp1.Attack,Comp1.Release,EQ1.On,EQ1.Low.Type,EQ1.Low.Freq,EQ1.Low.Gain,EQ1.Low.Q,EQ1.MidLow.Type,EQ1.MidLow.Freq,EQ1.MidLow.Gain,EQ1.MidLow.Q,EQ1.MidHigh.Type,EQ1.MidHigh.Freq,EQ1.MidHigh.Gain,EQ1.MidHigh.Q,EQ1.High.Type,EQ1.High.Freq,EQ1.High.Gain,EQ1.High.Q,Category,ModelBitmap
+Default,0,0,1,125,1,-24,4,3.1,27,123,1,0,106,-4,4,0,710,-1,7,0,2500,1.5,0.63,0,4500,0,0.7,0,31
