@@ -24,6 +24,12 @@ android {
             // No release keystore in the repository: release builds are signed with the debug key so they install.
             signingConfig = signingConfigs.getByName("debug")
         }
+        // The APK published on GitHub: built unsigned, then signed with the release key by tools/sign_release.sh,
+        // which asks for the key's password itself so it never sits in a file.
+        create("dist") {
+            initWith(getByName("release"))
+            signingConfig = null
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

@@ -23,6 +23,11 @@ adb install app/build/outputs/apk/release/app-release.apk
 Or open the `android` folder in Android Studio and run the `app` configuration. Release builds are signed with the
 debug key, since the repository has no release keystore.
 
+The APK published on the releases page is signed with the project's release key instead. `tools/sign_release.sh`
+builds it (the `dist` build type, unsigned) and signs it; it asks for the key's password. Because Android installs
+an update only over an app signed with the same key, an APK you build yourself cannot be installed over the released
+one, or the other way round, without uninstalling first, which deletes the saved scene.
+
 Connect the phone to the mixer's USB port with an OTG adapter or a USB-C cable. The app needs no permission: the
 mixer is a standard USB MIDI device, which Android's MIDI service opens directly. If the app says "No mixer found",
 it lists the MIDI devices it did see; please report that line if your mixer is not found.
