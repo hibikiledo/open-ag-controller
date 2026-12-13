@@ -21,7 +21,17 @@ This project documents how that application talks to the mixer and rebuilds it f
 | [`app/`](app/README.md) | OpenAGController: a Swift / SwiftUI app and a core library ported from the reference code |
 | [`docs/`](docs/) | How to build, how it is put together, how it was verified, how the reverse engineering was done |
 
-## Quick start
+## Download
+
+A prebuilt app for Apple silicon is on the [Releases page](https://github.com/hibikiledo/open-ag-controller/releases).
+It is not notarized by Apple, so macOS blocks it the first time: open it once, then go to
+**System Settings → Privacy & Security** and click **Open Anyway**. Or clear the download flag in Terminal:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/OpenAGController.app
+```
+
+## Build from source
 
 You need a Mac on macOS 13 or later with the Xcode Command Line Tools (`xcode-select --install`). Xcode is not needed.
 

@@ -7,6 +7,8 @@ swift build -c release --build-path "$BUILD" --product OpenAGController
 APP=dist/OpenAGController.app
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BUILD/release/OpenAGController" "$APP/Contents/MacOS/OpenAGController"
+# Drop debug symbols: they carry the absolute build path of the machine that built it.
+strip -S -x "$APP/Contents/MacOS/OpenAGController"
 cp -R "$BUILD/release/OpenAGController_AGCore.bundle" "$APP/Contents/Resources/"
 cp assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cat > "$APP/Contents/Info.plist" <<'P'
