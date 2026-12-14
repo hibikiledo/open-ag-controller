@@ -17,6 +17,15 @@ This project documents how that application talks to the mixer and rebuilds it f
 
 <p align="center"><img src="docs/images/android.jpg" width="300" alt="OpenAGController on an Android phone, connected to an AG06MK2"><br><sub>The Android version on a Pixel 9 Pro, connected to an AG06MK2</sub></p>
 
+<details>
+<summary>Show every control on Android (each tab, scrolled)</summary>
+<p align="center">
+<img src="docs/images/android-ch1.jpg" width="250" alt="The Android app's CH 1 tab, scrolled to show every control">
+<img src="docs/images/android-ch2.jpg" width="250" alt="The Android app's CH 2 tab, scrolled to show every control, including the amp simulator">
+<img src="docs/images/android-reverb.jpg" width="250" alt="The Android app's Reverb tab">
+</p>
+</details>
+
 > Independent project, not affiliated with Yamaha. Tested with **one AG06MK2 on firmware V1.00**. See
 > [NOTICE.md](NOTICE.md) and [what has been verified](docs/VERIFICATION.md) before you point it at your mixer.
 
@@ -66,7 +75,8 @@ will fight. Full instructions: [docs/BUILDING.md](docs/BUILDING.md).
 - Channel 1 and 2: pan, reverb send, high-pass filter, compressor, 4-band EQ; channel 2 amp simulator; reverb.
 - Factory presets for the channels and the reverb.
 - Remembers the current scene between launches, and imports it from Yamaha's app on first launch.
-- Level meters and compressor gain reduction; follows the mixer's front-panel COMP/EQ, REVERB and AMP SIM buttons.
+- Level meters (the master output on a dBFS scale) and compressor gain reduction, with each channel's input level
+  shown live on its compressor curve; follows the mixer's front-panel COMP/EQ, REVERB and AMP SIM buttons.
 
 On a real AG06MK2 the app's connect and start-up messages are byte-for-byte the same as the original's.
 
