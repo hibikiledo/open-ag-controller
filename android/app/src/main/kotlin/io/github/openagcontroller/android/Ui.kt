@@ -39,6 +39,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -57,6 +60,16 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import io.github.openagcontroller.core.Engine
 import io.github.openagcontroller.core.Params
 import kotlin.math.cos
@@ -85,6 +98,14 @@ fun AppTheme(content: @Composable () -> Unit) {
 
 @Composable
 fun ContentView(model: AppModel) {
+    // Drive the meters every frame while the mixer is online (MeterLevels redraws at most about 60 times a second);
+    // once more when it goes offline, to clear them.
+    val live = model.state == Engine.State.ONLINE
+    LaunchedEffect(live) {
+        model.meters.reset()
+        withFrameNanos { model.meters.step(it) }
+        while (live) withFrameNanos { model.meters.step(it) }
+    }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             StatusBar(model)
@@ -149,6 +170,20 @@ private fun StatusBar(model: AppModel) {
             Text(model.statusText, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             if (model.state == Engine.State.OFFLINE) OutlinedButton(onClick = { model.reconnect() }) { Text("Connect") }
         }
+        // Master output on its own line: labels on the left, meter and its dBFS scale filling the rest.
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Master output", style = MaterialTheme.typography.labelSmall, color = Color.Gray,
+                textAlign = TextAlign.End, modifier = Modifier.width(MasterLabelWidth))
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                HLevelMeter { model.meters[8] }; HLevelMeter { model.meters[9] }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+            Text("dBFS", style = AxisText, textAlign = TextAlign.End, modifier = Modifier.width(MasterLabelWidth).padding(top = 3.dp))
+            Spacer(Modifier.width(8.dp))
+            MeterScale(Modifier.weight(1f))
+        }
         val seen = model.seenDevices
         if (model.state == Engine.State.OFFLINE && seen.isNotEmpty()) {
             Text("MIDI devices seen: ${seen.joinToString("; ")}", style = MaterialTheme.typography.bodySmall,
@@ -177,7 +212,7 @@ private fun ChannelColumn(
             PresetMenu(model, slot, presets)
             Spacer(Modifier.weight(1f))
             Row(Modifier.height(34.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                LevelMeter(model.meters[inMeter]); GRMeter(model.meters[grMeter]); LevelMeter(model.meters[outMeter])
+                LevelMeter { model.meters[inMeter] }; GRMeter { model.meters[grMeter] }; LevelMeter { model.meters[outMeter] }
             }
         }
         if (base == 0) ParamToggle(model, "COMP/EQ (front-panel button)", PID.compEQOn)
@@ -190,7 +225,7 @@ private fun ChannelColumn(
             ParamSlider(model, "Frequency", base + PID.hpfFreq)
         }
         Card("Compressor", model, base + PID.compOn) {
-            CompGraph(model, base)
+            CompGraph(model, base, inMeter)
             ParamSlider(model, "Threshold", base + PID.compThr)
             ParamSlider(model, "Ratio", base + PID.compRatio)
             ParamSlider(model, "Gain", base + PID.compGain)
@@ -202,7 +237,9 @@ private fun ChannelColumn(
             for (b in 0 until 4) {
                 val i = base + PID.eqBand + 4 * b
                 Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(bandNames[b], style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(BandColors[b]))
+                    Spacer(Modifier.width(6.dp))
+                    Text("${bandNames[b]} (${BandShortNames[b]})", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                     IndexMenu(model, i)
                 }
                 ParamSlider(model, "Frequency", i + 1)
@@ -244,7 +281,7 @@ private fun ReverbColumn(model: AppModel) {
             PresetMenu(model, "rev", Storage.reverbPresets)
             Spacer(Modifier.weight(1f))
             Row(Modifier.height(34.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                LevelMeter(model.meters[6]); LevelMeter(model.meters[7])
+                LevelMeter { model.meters[6] }; LevelMeter { model.meters[7] }
             }
         }
         Card("Level") { ParamSlider(model, "Level", PID.revLevel) }
@@ -259,11 +296,6 @@ private fun ReverbColumn(model: AppModel) {
             ParamSlider(model, "Feedback", PID.revFB)
             ParamSlider(model, "HPF", PID.revHPF)
             ParamSlider(model, "LPF", PID.revLPF)
-        }
-        Card("Master output") {
-            Row(Modifier.height(60.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                LevelMeter(model.meters[8]); LevelMeter(model.meters[9])
-            }
         }
     }
 }
@@ -337,9 +369,11 @@ private fun PresetMenu(model: AppModel, slot: String, presets: List<Storage.Pres
 
 /** Level meter: 0...126, 1 dB per step, bar spans the original's -90 dB...+1 dB window. */
 @Composable
-private fun LevelMeter(value: Int) {
-    val f = if (value <= 36) 0f else (value - 36) / 91f
-    Canvas(Modifier.width(6.dp).fillMaxHeight().clip(RoundedCornerShape(2.dp))) {
+private fun LevelMeter(value: () -> Float) {
+    // `value` is read while drawing, and the meter has its own layer (graphicsLayer), so a new frame re-records
+    // only this meter instead of the screen around it. The other live meters and the compressor dot do the same.
+    Canvas(Modifier.width(6.dp).fillMaxHeight().clip(RoundedCornerShape(2.dp)).graphicsLayer()) {
+        val v = value(); val f = if (v <= 36) 0f else (v - 36) / 91f
         drawRect(Color.Black.copy(alpha = 0.35f))
         val h = size.height * f.coerceIn(0f, 1f)
         drawRect(
@@ -349,11 +383,40 @@ private fun LevelMeter(value: Int) {
     }
 }
 
+/** The same meter laid on its side (left to right), for the master output in the status bar. */
+@Composable
+private fun HLevelMeter(value: () -> Float) {
+    Canvas(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(2.dp)).graphicsLayer()) {
+        val v = value(); val f = if (v <= 36) 0f else (v - 36) / 91f
+        drawRect(Color.Black.copy(alpha = 0.35f))
+        val w = size.width * f.coerceIn(0f, 1f)
+        drawRect(
+            Brush.horizontalGradient(listOf(Green, Green, Color.Yellow, Color.Red), startX = 0f, endX = size.width),
+            size = Size(w, size.height),
+        )
+    }
+}
+
+private val MasterLabelWidth = 84.dp
+
+/** dBFS ticks under a horizontal level meter, placed on the meter's own scale (-90 dB ... +1 dB). */
+@Composable
+private fun MeterScale(modifier: Modifier = Modifier) {
+    val tm = rememberTextMeasurer()
+    Canvas(modifier.height(14.dp)) {
+        fun x(db: Int) = size.width * (db + 90) / 91f
+        for (db in listOf(-80, -60, -40, -20, -10, 0)) {
+            drawLine(Color.Gray, Offset(x(db), 0f), Offset(x(db), 3.dp.toPx()), 1f)
+            label(tm, "$db", x(db), 3.dp.toPx(), 0.5f, 0f)
+        }
+    }
+}
+
 /** Gain-reduction meter: shown from the top, as in the original (window 48...108). */
 @Composable
-private fun GRMeter(value: Int) {
-    val f = if (value <= 48 || value >= 108) 0f else 1 - (value - 48) / 60f
-    Canvas(Modifier.width(6.dp).fillMaxHeight().clip(RoundedCornerShape(2.dp))) {
+private fun GRMeter(value: () -> Float) {
+    Canvas(Modifier.width(6.dp).fillMaxHeight().clip(RoundedCornerShape(2.dp)).graphicsLayer()) {
+        val v = value(); val f = if (v <= 48 || v >= 108) 0f else 1 - (v - 48) / 60f
         drawRect(Color.Black.copy(alpha = 0.35f))
         drawRect(Amber, size = Size(size.width, size.height * f))
     }
@@ -386,9 +449,43 @@ private fun magnitudeDB(b: Band, at: Double): Double {
     return 10 * log10(max(mag2(c[0], c[1], c[2]) / max(mag2(c[3], c[4], c[5]), 1e-30), 1e-12))
 }
 
+/** One colour per EQ band, shared by the graph's markers and the band headings under it. */
+private val BandColors = listOf(Color(0xFFFF6B6B), Color(0xFFFFB020), Color(0xFF4C9AFF), Color(0xFFC77DFF))
+private val BandShortNames = listOf("L", "LM", "HM", "H")
+private val AxisText = TextStyle(fontSize = 9.sp, color = Color.Gray)
+
 @Composable
-private fun GraphBox(content: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit) {
-    Canvas(Modifier.fillMaxWidth().height(80.dp).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.6f)), onDraw = content)
+private fun GraphBox(content: DrawScope.(TextMeasurer) -> Unit) {
+    val tm = rememberTextMeasurer()
+    Canvas(Modifier.fillMaxWidth().height(140.dp).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.6f))) {
+        content(tm)
+    }
+}
+
+private fun DrawScope.plotRect() = Rect(30.dp.toPx(), 8.dp.toPx(), size.width - 12.dp.toPx(), size.height - 18.dp.toPx())
+
+/** Draws [text] so that the point (x, y) sits at the given fraction of its box (0 = left/top, 1 = right/bottom). */
+private fun DrawScope.label(tm: TextMeasurer, text: String, x: Float, y: Float, ax: Float, ay: Float, style: TextStyle = AxisText) {
+    val r = tm.measure(text, style)
+    drawText(r, topLeft = Offset(x - r.size.width * ax, y - r.size.height * ay))
+}
+
+/** Grid, tick labels and unit captions shared by the EQ and compressor graphs. */
+private fun DrawScope.drawAxes(
+    tm: TextMeasurer, plot: Rect, xTicks: List<Pair<Float, String>>, yTicks: List<Pair<Float, String>>,
+    xUnit: String, yUnit: String, emphasizeY: Float? = null,
+) {
+    val grid = Color.Gray.copy(alpha = 0.22f)
+    for ((x, _) in xTicks) drawLine(grid, Offset(x, plot.top), Offset(x, plot.bottom), 1f)
+    for ((y, _) in yTicks) drawLine(grid, Offset(plot.left, y), Offset(plot.right, y), 1f)
+    if (emphasizeY != null) drawLine(Color.Gray.copy(alpha = 0.5f), Offset(plot.left, emphasizeY), Offset(plot.right, emphasizeY), 1.5f)
+    drawRect(Color.Gray.copy(alpha = 0.45f), topLeft = plot.topLeft, size = plot.size, style = Stroke(width = 1.5f))
+    val gap = 3.dp.toPx()
+    for ((x, t) in xTicks) label(tm, t, x, plot.bottom + gap, 0.5f, 0f)
+    for ((y, t) in yTicks) label(tm, t, plot.left - gap - 1.dp.toPx(), y, 1f, 0.5f)
+    val unit = AxisText.copy(color = Color.Gray.copy(alpha = 0.8f))
+    label(tm, yUnit, plot.left + 4.dp.toPx(), plot.top + gap, 0f, 0f, unit)
+    label(tm, xUnit, plot.right - 4.dp.toPx(), plot.bottom - gap, 1f, 1f, unit)
 }
 
 @Composable
@@ -402,36 +499,86 @@ private fun EQGraph(model: AppModel, base: Int) {
         if (v[base + PID.hpfOn] != 0) add(Band(3, v[base + PID.hpfFreq] / 1000.0, 0.0, 0.7071))
     }
     val on = v[base + PID.eqOn] != 0
-    GraphBox {
-        val n = 120
+    GraphBox { tm ->
+        val plot = plotRect()
+        fun x(f: Double) = plot.left + plot.width * (log10(f.coerceIn(20.0, 20000.0) / 20) / 3).toFloat()
+        fun y(db: Double) = plot.center.y - (db.coerceIn(-20.0, 20.0) / 20).toFloat() * plot.height / 2
+        fun response(f: Double) = bands.sumOf { magnitudeDB(it, f) }
+
+        val freqs = listOf(20.0 to "20", 50.0 to "50", 100.0 to "100", 200.0 to "200", 500.0 to "500",
+            1000.0 to "1k", 2000.0 to "2k", 5000.0 to "5k", 10000.0 to "10k", 20000.0 to "20k")
+        drawAxes(tm, plot, freqs.map { x(it.first) to it.second },
+            listOf(20, 10, 0, -10, -20).map { y(it.toDouble()) to (if (it > 0) "+$it" else "$it") },
+            "Hz", "dB", emphasizeY = y(0.0))
+
+        val n = 160
         val path = Path()
         for (i in 0..n) {
             val f = 20 * 1000.0.pow(i.toDouble() / n)
-            val db = bands.sumOf { magnitudeDB(it, f) }
-            val y = size.height / 2 - (max(-20.0, min(20.0, db)) / 20 * size.height / 2).toFloat()
-            val x = size.width * i / n
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            if (i == 0) path.moveTo(x(f), y(response(f))) else path.lineTo(x(f), y(response(f)))
         }
-        drawLine(Color.Gray.copy(alpha = 0.4f), Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 1f)
-        drawPath(path, if (on) Green else Color.Gray, style = Stroke(width = 3f))
+        clipRect(plot.left, plot.top, plot.right, plot.bottom) {
+            drawPath(path, if (on) Green else Color.Gray, style = Stroke(width = 3f))
+        }
+
+        // Where each band sits: a dashed line at its frequency and a dot on the curve.
+        val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
+        val r = 4.dp.toPx()
+        for (b in 0 until 4) {
+            val f = bands[b].f; val px = x(f); val py = y(response(f))
+            val c = if (on) BandColors[b] else Color.Gray
+            drawLine(c.copy(alpha = 0.45f), Offset(px, plot.top), Offset(px, plot.bottom), 1.5f, pathEffect = dash)
+            drawCircle(c, r, Offset(px, py))
+            drawCircle(Color.Black.copy(alpha = 0.6f), r, Offset(px, py), style = Stroke(width = 1.5f))
+            val above = py - plot.top > 18.dp.toPx()
+            label(tm, BandShortNames[b], px, if (above) py - r - 2.dp.toPx() else py + r + 2.dp.toPx(), 0.5f, if (above) 1f else 0f,
+                AxisText.copy(color = c, fontWeight = FontWeight.SemiBold))
+        }
     }
 }
 
+/** Display-only compressor transfer curve. The live dot shows where the channel's input level sits on the curve. */
 @Composable
-private fun CompGraph(model: AppModel, base: Int) {
+private fun CompGraph(model: AppModel, base: Int, inMeter: Int) {
     val v = model.values
     val thr = v[base + PID.compThr] / 1000.0
     val ratio = max(1.0, v[base + PID.compRatio] / 1000.0)
     val gain = v[base + PID.compGain] / 1000.0
     val on = v[base + PID.compOn] != 0
-    GraphBox {
-        val path = Path()
-        for (i in 0..60) {
-            val x = -60.0 + i
-            val y = min(0.0, (if (x <= thr) x else thr + (x - thr) / ratio) + gain)
-            val px = size.width * i / 60; val py = (size.height * (-y / 60)).toFloat()
-            if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+    fun output(input: Double) = min(0.0, (if (input <= thr) input else thr + (input - thr) / ratio) + gain)
+    fun DrawScope.x(db: Double) = plotRect().let { it.left + it.width * ((db + 60) / 60).toFloat() }
+    fun DrawScope.y(db: Double) = plotRect().let { it.top + it.height * (-db.coerceIn(-60.0, 0.0) / 60).toFloat() }
+    Box {
+        GraphBox { tm ->
+            val plot = plotRect()
+            val ticks = listOf(0, -12, -24, -36, -48, -60)
+            drawAxes(tm, plot, ticks.reversed().map { x(it.toDouble()) to "$it" }, ticks.map { y(it.toDouble()) to "$it" }, "In dB", "Out dB")
+
+            // 1:1 reference: no compression and no gain.
+            drawLine(Color.Gray.copy(alpha = 0.5f), Offset(x(-60.0), y(-60.0)), Offset(x(0.0), y(0.0)), 1.5f,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)))
+
+            val path = Path()
+            for (i in 0..60) {
+                val input = -60.0 + i
+                if (i == 0) path.moveTo(x(input), y(output(input))) else path.lineTo(x(input), y(output(input)))
+            }
+            drawPath(path, if (on) Color.Yellow else Color.Gray, style = Stroke(width = 3f))
         }
-        drawPath(path, if (on) Color.Yellow else Color.Gray, style = Stroke(width = 3f))
+        // Live input level, on its own layer: each frame redraws only the dot, not the curve.
+        // With the compressor off the signal passes 1:1, so the dot rides the dashed line.
+        Canvas(Modifier.matchParentSize().graphicsLayer()) {
+            val level = model.meters[inMeter]
+            if (level < 0.5f || level - 126 <= -60) return@Canvas
+            val input = min(0.0, level - 126.0)
+            val plot = plotRect()
+            val p = Offset(x(input), y(if (on) output(input) else input))
+            val guide = Color.White.copy(alpha = 0.35f)
+            val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
+            drawLine(guide, Offset(p.x, plot.bottom), p, 1.5f, pathEffect = dash)
+            drawLine(guide, Offset(plot.left, p.y), p, 1.5f, pathEffect = dash)
+            drawCircle(Color.White.copy(alpha = 0.18f), 7.dp.toPx(), p)
+            drawCircle(Color.White, 3.5.dp.toPx(), p)
+        }
     }
 }

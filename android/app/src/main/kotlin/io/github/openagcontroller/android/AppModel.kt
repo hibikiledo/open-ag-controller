@@ -3,6 +3,7 @@ package io.github.openagcontroller.android
 import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -11,13 +12,13 @@ import io.github.openagcontroller.core.Engine
 import io.github.openagcontroller.core.ParamDB
 import io.github.openagcontroller.core.Params
 import io.github.openagcontroller.core.Scenes
-import io.github.openagcontroller.core.Session
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.File
+import kotlin.math.exp
+import kotlin.math.min
 
 /** Parameter ids (channel 2 = channel 1 + 27). Same as PID in the macOS app. */
 object PID {
@@ -78,7 +79,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var state by mutableStateOf(Engine.State.OFFLINE); private set
     var info by mutableStateOf(Engine.DeviceInfo()); private set
     var message by mutableStateOf<String?>(null); private set
-    var meters by mutableStateOf(IntArray(11)); private set
+    /** Smoothed meter positions; read them while drawing (see [MeterLevels]). */
+    val meters = MeterLevels(engine)
     /** "ch1" / "ch2" / "rev" -> last loaded preset name. */
     val presetNames = mutableStateMapOf<String, String>()
 
@@ -104,11 +106,6 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     viewModelScope.launch { values = engine.values; scheduleSave() }
                 }
                 engine.start()
-                while (isActive) {
-                    val m = engine.meterLevels
-                    if (!m.contentEquals(meters)) meters = m
-                    delay(50)
-                }
             }
         }
     }
@@ -149,14 +146,64 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** The model as Yamaha's product pages write it ("AG06MK2"). The original app drops "MK2"
+     *  (Session.shortModelName); here the full model name is kept so it matches the box. */
+    private fun modelName(raw: String) = raw.replace("Yamaha", "").trim()
+
     val statusText: String
         get() = when (state) {
-            Engine.State.ONLINE -> "${Session.shortModelName(info.model)} connected · firmware ${info.mainVersion}"
+            Engine.State.ONLINE -> "${modelName(info.model)} connected (Firmware ${info.mainVersion})"
             Engine.State.CONNECTING -> "Connecting…"
             Engine.State.MISMATCH -> "Settings differ from the mixer"
-            Engine.State.OFFLINE -> message ?: "No mixer found — editing offline"
+            Engine.State.OFFLINE -> message ?: "No mixer found (Offline)"
         }
 
     /** Shown under the status when no mixer was found but other MIDI devices were: helps with new models/names. */
     val seenDevices: List<String> get() = transport.lastSeen
+}
+
+/**
+ * Follows the mixer's meter readings (50 a second) smoothly at up to 60 fps: quick to rise, slower to fall, like a
+ * hardware meter. Positions stay on the device's 0..126 scale. Read [get] inside a draw block: a new frame then
+ * redraws only the meters, not the whole screen. [step] is driven once per frame from ContentView.
+ * Port of MeterSmoother in the macOS app.
+ */
+class MeterLevels(private val engine: Engine) {
+    private val shown = FloatArray(11).also { it[2] = 126f; it[3] = 126f }
+    private var frame by mutableLongStateOf(0L)
+    private var lastNanos = 0L
+
+    operator fun get(i: Int): Float = if (frame >= 0) shown[i] else 0f     // reading `frame` subscribes the caller
+
+    fun step(nanos: Long) {
+        val target = engine.meterLevels
+        if (lastNanos == 0L) {
+            for (i in shown.indices) shown[i] = target[i].toFloat()
+        } else {
+            val dt = (nanos - lastNanos) / 1e9
+            if (dt < MIN_INTERVAL) return
+            lastNanos = nanos
+            var moved = false
+            for (i in shown.indices) {
+                val t = target[i].toFloat()
+                if (shown[i] == t) continue
+                // Gain reduction (2, 3) counts down from 126: a lower value is the meter "rising".
+                val rising = if (i == 2 || i == 3) t < shown[i] else t > shown[i]
+                shown[i] += ((t - shown[i]) * (1 - exp(-min(dt, 0.5) / if (rising) ATTACK else RELEASE))).toFloat()
+                if (kotlin.math.abs(t - shown[i]) < 0.02f) shown[i] = t      // settled: stop redrawing until it changes
+                moved = true
+            }
+            if (!moved) return
+        }
+        lastNanos = nanos
+        frame++
+    }
+
+    /** Forget the last frame time, so the next [step] jumps straight to the readings (after a pause). */
+    fun reset() { lastNanos = 0L }
+
+    private companion object {
+        const val ATTACK = 0.010; const val RELEASE = 0.150         // time constants, seconds
+        const val MIN_INTERVAL = 1.0 / 60 - 0.002                   // about 60 fps; the mixer sends 50 readings a second
+    }
 }

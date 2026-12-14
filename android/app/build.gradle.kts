@@ -19,6 +19,10 @@ android {
     }
 
     buildTypes {
+        // Installs beside the release app (its own id), with an orange icon (src/debug/res) to tell the two apart.
+        debug {
+            applicationIdSuffix = ".debug"
+        }
         release {
             isMinifyEnabled = false
             // No release keystore in the repository: release builds are signed with the debug key so they install.
