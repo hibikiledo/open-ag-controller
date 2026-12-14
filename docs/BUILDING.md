@@ -34,7 +34,7 @@ open dist/OpenAGController.app
 
 1. Connect the mixer by USB before or after launching; the app looks for it every few seconds.
 2. Quit Yamaha's AG Controller first if it is installed and running.
-3. The status line shows `AG06 connected · firmware V1.00` when the handshake has finished.
+3. The status line shows `AG06MK2 connected (Firmware V1.00)` when the handshake has finished.
 
 If the mixer holds settings that differ from the app's scene, the app asks whether to overwrite the mixer or stay
 offline. It cannot read the mixer's settings; this is how the mixer's protocol works, not a missing feature.

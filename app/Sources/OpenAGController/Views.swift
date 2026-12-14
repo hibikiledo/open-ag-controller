@@ -18,8 +18,20 @@ struct ContentView: View {
             HStack(spacing: 8) {
                 Circle().fill(model.state == .online ? Color.green : (model.state == .offline ? Color.gray : Color.orange)).frame(width: 9, height: 9)
                 Text(model.statusText).font(.callout)
-                Spacer()
                 if model.state == .offline { Button("Connect") { model.engine.reconnect() }.controlSize(.small) }
+                Spacer()
+                // Labels on the left, meter and its scale flush right; "dBFS" sits under the label, level with the scale.
+                Grid(alignment: .trailing, horizontalSpacing: 8, verticalSpacing: 2) {
+                    GridRow {
+                        Text("Master output").font(.caption).foregroundStyle(.secondary)
+                        LiveMeters { m in VStack(spacing: 2) { HLevelMeter(value: m[8]); HLevelMeter(value: m[9]) } }
+                            .frame(width: 220)
+                    }
+                    GridRow {
+                        Text("dBFS").font(.system(size: 8)).foregroundStyle(.secondary)
+                        MeterScale().frame(width: 220)
+                    }
+                }
             }
             .padding(.horizontal, 14).padding(.vertical, 8)
             Divider()
@@ -54,8 +66,8 @@ struct ChannelColumn: View {
                 Text(title).font(.title3.weight(.semibold))
                 PresetMenu(slot: slot, presets: presets)
                 Spacer()
-                HStack(spacing: 3) {
-                    LevelMeter(value: model.meters[inMeter]); GRMeter(value: model.meters[grMeter]); LevelMeter(value: model.meters[outMeter])
+                LiveMeters { m in
+                    HStack(spacing: 3) { LevelMeter(value: m[inMeter]); GRMeter(value: m[grMeter]); LevelMeter(value: m[outMeter]) }
                 }.frame(height: 34)
             }
             if base == 0 {
@@ -70,7 +82,7 @@ struct ChannelColumn: View {
                 ParamSlider(title: "Frequency", id: base + PID.hpfFreq)
             }
             Card(title: "Compressor", toggle: base + PID.compOn) {
-                CompGraph(base: base)
+                CompGraph(base: base, inMeter: inMeter)
                 ParamSlider(title: "Threshold", id: base + PID.compThr)
                 ParamSlider(title: "Ratio", id: base + PID.compRatio)
                 ParamSlider(title: "Gain", id: base + PID.compGain)
@@ -82,7 +94,8 @@ struct ChannelColumn: View {
                 ForEach(0..<4, id: \.self) { b in
                     let i = base + PID.eqBand + 4 * b
                     HStack {
-                        Text(bandNames[b]).font(.caption.weight(.medium))
+                        Circle().fill(EQGraph.bandColors[b]).frame(width: 7, height: 7)
+                        Text("\(bandNames[b]) (\(EQGraph.bandShortNames[b]))").font(.caption.weight(.medium))
                         Spacer()
                         Picker("", selection: Binding(get: { model.index(i) }, set: { model.setIndex(i, $0) })) {
                             ForEach(Array(Params.indexRange(i)), id: \.self) { t in Text(Params.text(i, index: t)).tag(t) }
@@ -126,7 +139,7 @@ struct ReverbColumn: View {
                 Text("Reverb").font(.title3.weight(.semibold))
                 PresetMenu(slot: "rev", presets: Storage.reverbPresets)
                 Spacer()
-                HStack(spacing: 3) { LevelMeter(value: model.meters[6]); LevelMeter(value: model.meters[7]) }.frame(height: 34)
+                LiveMeters { m in HStack(spacing: 3) { LevelMeter(value: m[6]); LevelMeter(value: m[7]) } }.frame(height: 34)
             }
             Card(title: "Level") {
                 ParamSlider(title: "Level", id: PID.revLevel)
@@ -142,9 +155,6 @@ struct ReverbColumn: View {
                 ParamSlider(title: "Feedback", id: PID.revFB)
                 ParamSlider(title: "HPF", id: PID.revHPF)
                 ParamSlider(title: "LPF", id: PID.revLPF)
-            }
-            Card(title: "Master output") {
-                HStack(spacing: 3) { LevelMeter(value: model.meters[8]); LevelMeter(value: model.meters[9]) }.frame(height: 60)
             }
         }
         .frame(maxWidth: .infinity)

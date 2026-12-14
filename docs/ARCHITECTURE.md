@@ -10,7 +10,7 @@ the original bit for bit.
 ```
  SwiftUI views           app/Sources/OpenAGController
       │  slider index / switch
- AppModel                published values, meters, presets, saving
+ AppModel                published values, presets, saving; smoothed meters
       │
  ───────────────────────── AGCore library ─────────────────────────
  Params / Scenes         82 parameters (value × 1000 as Int32), ranges, text, CSV scenes, factory presets

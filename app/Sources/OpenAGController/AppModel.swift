@@ -18,11 +18,12 @@ final class AppModel: ObservableObject {
     @Published var state = Engine.State.offline
     @Published var info = Engine.DeviceInfo()
     @Published var message: String?
-    @Published var meters = [UInt8](repeating: 0, count: 11)
     @Published var presetNames: [String: String] = [:]      // "ch1" / "ch2" / "rev" -> last loaded preset
 
     let engine = Engine(transport: CoreMIDITransport())
-    private var meterTimer: Timer?
+    /// Meter levels for drawing, read once per screen frame (not published: a reading every 20 ms
+    /// would otherwise redraw the whole window).
+    lazy var meters = MeterSmoother(engine: engine)
     private var saveWork: DispatchWorkItem?
 
     init() {
@@ -39,11 +40,6 @@ final class AppModel: ObservableObject {
             DispatchQueue.main.async { guard let self = self else { return }; self.values = self.engine.values; self.scheduleSave() }
         }
         engine.start()
-        meterTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
-            guard let self = self else { return }
-            let m = self.engine.meterLevels
-            if m != self.meters { self.meters = m }
-        }
     }
 
     func index(_ id: Int) -> Int { Params.index(id, stored: values[id]) }
@@ -74,12 +70,20 @@ final class AppModel: ObservableObject {
         DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 0.5, execute: w)
     }
 
+    /// The model as Yamaha's product pages write it ("AG06MK2"). The original app drops "MK2"
+    /// (Session.shortModelName); here the full model name is kept so it matches the box.
+    var modelName: String {
+        info.model.replacingOccurrences(of: "Yamaha", with: "").trimmingCharacters(in: .whitespaces)
+    }
+
+    var metersLive: Bool { state == .online }
+
     var statusText: String {
         switch state {
-        case .online: return "\(Session.shortModelName(info.model)) connected · firmware \(info.mainVersion)"
+        case .online: return "\(modelName) connected (Firmware \(info.mainVersion))"
         case .connecting: return "Connecting…"
         case .mismatch: return "Settings differ from the mixer"
-        case .offline: return message ?? "No mixer found — editing offline"
+        case .offline: return message ?? "No mixer found (Offline)"
         }
     }
 }
