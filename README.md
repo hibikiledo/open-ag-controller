@@ -48,8 +48,8 @@ It is not notarized by Apple, so macOS blocks it the first time: open it once, t
 xattr -dr com.apple.quarantine /Applications/OpenAGController.app
 ```
 
-**Android** (8.0 or later, preview): download `OpenAGController-0.1.0-android.apk` from the
-[Android release](https://github.com/hibikiledo/open-ag-controller/releases/tag/android-v0.1.0) on the phone and
+**Android** (8.0 or later, preview): download `OpenAGController-0.2.0-android.apk` from the
+[Android release](https://github.com/hibikiledo/open-ag-controller/releases/tag/android-v0.2.0) on the phone and
 open it; Android asks you to allow installs from your browser the first time. Connect the phone to the mixer with a
 USB-C cable or an OTG adapter. See [android/README.md](android/README.md) for what has been tested.
 
