@@ -3,12 +3,18 @@ import AGCore
 
 @main
 struct OpenAGControllerApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var model = AppModel()
     var body: some Scene {
         WindowGroup("OpenAGController") {
             ContentView().environmentObject(model).frame(minWidth: 1040, minHeight: 640)
         }
     }
+}
+
+/// A single-window app: closing the window quits it.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 }
 
 struct ContentView: View {
