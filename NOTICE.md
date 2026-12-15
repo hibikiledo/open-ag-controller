@@ -31,5 +31,9 @@ If you hold rights in any of this material and want something changed or removed
 
 ## Safety
 
-The software writes DSP coefficients into the mixer. It has been tested with one AG06MK2 on firmware V1.00 and
-comes with no warranty; see `docs/VERIFICATION.md` for exactly what has and has not been checked.
+The software writes DSP coefficients into the mixer. It has been tested with one AG06MK2 on firmware V1.00; see
+`docs/VERIFICATION.md` for exactly what has and has not been checked.
+
+Use at your own risk. The software is provided as is, without warranty of any kind, and the authors are not liable
+for any damage, direct or indirect (including to the mixer, speakers, headphones or hearing, or loss of data),
+arising from its use. Keep monitor levels low the first time you connect.

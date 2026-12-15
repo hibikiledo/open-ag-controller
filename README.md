@@ -28,6 +28,11 @@ This project documents how that application talks to the mixer and rebuilds it f
 
 > Independent project, not affiliated with Yamaha. Tested with **one AG06MK2 on firmware V1.00**. See
 > [NOTICE.md](NOTICE.md) and [what has been verified](docs/VERIFICATION.md) before you point it at your mixer.
+>
+> **Use at your own risk.** This software writes DSP settings directly into your mixer. It is provided as is,
+> without warranty of any kind, and the authors are not liable for any damage, direct or indirect (including to the
+> mixer, speakers, headphones or hearing, or loss of data), arising from its use. Keep monitor levels low the first
+> time you connect.
 
 ## What is in this repository
 
